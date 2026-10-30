@@ -471,7 +471,7 @@ def main() -> None:
                     if c_ov.startswith("GCF_"):
                         candidate_clean_accs.add("GCA_" + c_ov[4:])
         for r in clade_assemblies.get(tid, []):
-            if not is_organellar_row(r) and r.get("a_status", "").strip().lower() == "current":
+            if not is_organellar_row(r):
                 raw_a = (r.get("a_accession") or "").strip()
                 if raw_a:
                     c_a = clean_ncbi_accession(raw_a)
@@ -490,68 +490,71 @@ def main() -> None:
                     datasets_bin = str(cand_bin)
                     break
 
-        def _query_ncbi_batch(accs_to_query: Set[str]) -> None:
+        def _query_ncbi_batch(accs_to_query: Set[str], chunk_size: int = 200) -> None:
             if not accs_to_query or not datasets_bin:
                 return
-            with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as tf:
-                for acc in sorted(accs_to_query):
-                    tf.write(f"{acc}\n")
-                tmp_acc_path = tf.name
-            try:
-                cmd = [
-                    datasets_bin, "summary", "genome", "accession",
-                    "--inputfile", tmp_acc_path,
-                    "--as-json-lines",
-                ]
-                api_key = os.environ.get("NCBI_API_KEY", "").strip()
-                if api_key:
-                    cmd.extend(["--api-key", api_key])
-                proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-                if proc.returncode == 0 and proc.stdout:
-                    for line in proc.stdout.splitlines():
-                        line = line.strip()
-                        if not line:
-                            continue
-                        try:
-                            rec = json.loads(line)
-                            acc = rec.get("accession") or rec.get("current_accession") or ""
-                            ainfo = rec.get("assembly_info", {})
-                            astats = rec.get("assembly_stats", {})
-                            org = rec.get("organism", {})
-                            paired_info = ainfo.get("paired_assembly", {})
-                            st = (ainfo.get("assembly_status") or "unknown").strip().lower()
-                            rsn = (ainfo.get("suppression_reason") or "").strip()
-                            paired_acc = (
-                                paired_info.get("accession")
-                                or rec.get("paired_accession")
-                                or ""
-                            ).strip()
-                            paired_st = (paired_info.get("status") or "").strip().lower()
-                            src_db_raw = (rec.get("source_database") or "").upper()
-                            src_db = "REFSEQ" if "REFSEQ" in src_db_raw else ("GENBANK" if "GENBANK" in src_db_raw else "NCBI")
-                            if acc:
-                                live_ncbi_meta[acc] = {
-                                    "status": st,
-                                    "reason": rsn,
-                                    "paired_accession": paired_acc,
-                                    "paired_status": paired_st,
-                                    "level": (ainfo.get("assembly_level") or "NA").strip(),
-                                    "refseq_category": (ainfo.get("refseq_category") or "none").strip(),
-                                    "seqlen": str(astats.get("total_sequence_length") or "NA"),
-                                    "taxid": str(org.get("tax_id") or "NA"),
-                                    "source_db": src_db,
-                                }
-                        except Exception:
-                            pass
-                else:
-                    logger.warning(
-                        f"`datasets summary genome accession` returned code {proc.returncode}: {proc.stderr.strip()}"
-                    )
-            finally:
+            sorted_accs = sorted(accs_to_query)
+            for start_idx in range(0, len(sorted_accs), chunk_size):
+                chunk = sorted_accs[start_idx : start_idx + chunk_size]
+                with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as tf:
+                    for acc in chunk:
+                        tf.write(f"{acc}\n")
+                    tmp_acc_path = tf.name
                 try:
-                    os.unlink(tmp_acc_path)
-                except OSError:
-                    pass
+                    cmd = [
+                        datasets_bin, "summary", "genome", "accession",
+                        "--inputfile", tmp_acc_path,
+                        "--as-json-lines",
+                    ]
+                    api_key = os.environ.get("NCBI_API_KEY", "").strip()
+                    if api_key:
+                        cmd.extend(["--api-key", api_key])
+                    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                    if proc.returncode == 0 and proc.stdout:
+                        for line in proc.stdout.splitlines():
+                            line = line.strip()
+                            if not line:
+                                continue
+                            try:
+                                rec = json.loads(line)
+                                acc = rec.get("accession") or rec.get("current_accession") or ""
+                                ainfo = rec.get("assembly_info", {})
+                                astats = rec.get("assembly_stats", {})
+                                org = rec.get("organism", {})
+                                paired_info = ainfo.get("paired_assembly", {})
+                                st = (ainfo.get("assembly_status") or "unknown").strip().lower()
+                                rsn = (ainfo.get("suppression_reason") or "").strip()
+                                paired_acc = (
+                                    paired_info.get("accession")
+                                    or rec.get("paired_accession")
+                                    or ""
+                                ).strip()
+                                paired_st = (paired_info.get("status") or "").strip().lower()
+                                src_db_raw = (rec.get("source_database") or "").upper()
+                                src_db = "REFSEQ" if "REFSEQ" in src_db_raw else ("GENBANK" if "GENBANK" in src_db_raw else "NCBI")
+                                if acc:
+                                    live_ncbi_meta[acc] = {
+                                        "status": st,
+                                        "reason": rsn,
+                                        "paired_accession": paired_acc,
+                                        "paired_status": paired_st,
+                                        "level": (ainfo.get("assembly_level") or "NA").strip(),
+                                        "refseq_category": (ainfo.get("refseq_category") or "none").strip(),
+                                        "seqlen": str(astats.get("total_sequence_length") or "NA"),
+                                        "taxid": str(org.get("tax_id") or "NA"),
+                                        "source_db": src_db,
+                                    }
+                            except Exception:
+                                pass
+                    else:
+                        logger.warning(
+                            f"`datasets summary genome accession` returned code {proc.returncode}: {proc.stderr.strip()}"
+                        )
+                finally:
+                    try:
+                        os.unlink(tmp_acc_path)
+                    except OSError:
+                        pass
 
         if datasets_bin:
             logger.info(
@@ -618,7 +621,7 @@ def main() -> None:
         org_rows = [r for r in all_rows if is_organellar_row(r)]
         nuclear_manifest_rows = [
             r for r in all_rows
-            if not is_organellar_row(r) and r.get("a_status", "").strip().lower() == "current"
+            if not is_organellar_row(r)
         ]
 
         # Partition nuclear_manifest_rows into live-available (with GCF->GCA fallback) vs. suppressed on NCBI
@@ -781,7 +784,7 @@ def main() -> None:
             reason = f"Clade contains only organellar assembly/assemblies ({len(org_rows)} total: {org_summary}) and no nuclear genome"
         elif not nuclear_manifest_rows:
             status = ValidationStatus.EXCLUDED_NO_ASSEMBLY_IN_DB
-            reason = f"Clade has {len(all_rows)} manifest row(s) but 0 with a_status=='current' and non-organellar"
+            reason = f"Clade has {len(all_rows)} manifest row(s) but 0 non-organellar assemblies"
         elif not nuclear_current_rows and suppressed_details:
             status = ValidationStatus.EXCLUDED_NCBI_UNAVAILABLE
             reason = (
