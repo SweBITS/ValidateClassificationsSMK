@@ -205,7 +205,7 @@ RUN_TAG = f"{BIN_TAG}_{MAP_TAG}"
 
 wildcard_constraints:
     t_id=r"[0-9]+",
-    sample=r"Lj_[0-9]+_[0-9]+_[0-9]+",
+    sample=r"[A-Za-z]+_[0-9]+_[0-9]+_[0-9]+",
 
 localrules:
     all,

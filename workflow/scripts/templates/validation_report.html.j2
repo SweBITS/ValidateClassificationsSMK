@@ -550,19 +550,24 @@
     'VALIDATED_PRUNED': 'Validated Pruned: Confirmed true positive after pruning 1 or more outlier bins (e.g. rDNA/repeats) while retaining >= 50% CR sequence (Final Pearson R >= 0.90, slope > 0).',
     'FAILED_LOW_OCCUPANCY': 'Failed Low Occupancy: Pre-regression gate failed. Less than 50% of bins contain mapped read pairs or initial slope is non-positive (reads clustered in isolated spikes).',
     'FAILED_LOW_CORRELATION': 'Failed Low Correlation: Reached the 50% CR sequence retention floor without attaining Pearson R >= 0.90 with a positive slope.',
-    'EXCLUDED_LOW_READ_COUNT': 'Excluded Low Read Count: Total clade reads across 516 weeks fell below the minimum statistical power cutoff (< 1,000 reads).',
+    'EXCLUDED_LOW_READ_COUNT': 'Excluded Low Read Count: Total clade reads across the time series fell below the minimum statistical power cutoff (< 1,000 reads).',
     'EXCLUDED_ORGANELLAR_ONLY': 'Excluded Organellar Only: Clade represented solely by mitochondrial or plastid sequences in database manifest; no nuclear reference assembly.',
     'EXCLUDED_NCBI_UNAVAILABLE': 'Excluded NCBI Unavailable: All candidate nuclear assemblies for this clade are suppressed, withdrawn, or retired from live NCBI Datasets.',
     'EXCLUDED_INSUFFICIENT_CONTIG_LENGTH': 'Excluded Short Contigs: Retaining contigs >= 1 kb left less than 100 kb of total sequence.',
     'EXCLUDED_FILTERED_ASSEMBLY_PROPORTION': 'Excluded High Discard: Removing contigs < 1 kb discarded more than 50% of the total assembly sequence.',
-    'EXCLUDED_INSUFFICIENT_CR_LENGTH': 'Excluded Short CR: Total Classifiable Region length is insufficient to form 100 bins.',
+    'EXCLUDED_INSUFFICIENT_CR_LENGTH': 'Excluded Short CR: Total Classifiable Region length is insufficient to form the configured bins.',
     'EXCLUDED_NO_ASSEMBLY_IN_DB': 'Excluded No Assembly: No reference genome found in the database manifest for this clade.',
     'EXCLUDED_TAXID_NOT_FOUND': 'Excluded TaxID: Target taxon not found in the JolTax taxonomy tree.'
   } %}
+  {% set ds_label = dataset_info.label if dataset_info is defined else config.get('dataset_label', 'Ljungbyhed') %}
+  {% set ds_samples = dataset_info.n_samples if dataset_info is defined else 516 %}
+  {% set ds_ymin = dataset_info.year_min if dataset_info is defined else 2013 %}
+  {% set ds_ymax = dataset_info.year_max if dataset_info is defined else 2022 %}
+  {% set ds_span = dataset_info.span_years if dataset_info is defined else 10 %}
 
   <header>
     <h1>ValidateClassificationsSMK (v2) — High-Throughput eDNA Taxonomic Validation Report</h1>
-    <p>SweBITS Project, Umeå University &middot; 10-Year Ljungbyhed Weekly Air-Filter Metagenomic Time Series (516 Samples, 2013–2022)</p>
+    <p>SweBITS Project, Umeå University &middot; {{ ds_span }}-Year {{ ds_label }} Weekly Air-Filter Metagenomic Time Series ({{ ds_samples }} Samples, {{ ds_ymin }}–{{ ds_ymax }})</p>
     <div class="meta-bar">
       <div><strong>Run Profile:</strong> <code>{{ map_tag | default(config.get('map_tag', 'bins100_s0p3-1p7_mapq30_aln80_id99')) }}</code></div>
       <div><strong>Binning:</strong> {{ config.get('n_bins', 100) }} linear bins ({{ config.get('bin_min_scale', 0.3) }}&times;&ndash;{{ config.get('bin_max_scale', 1.7) }}&times; mean CR)</div>
@@ -578,7 +583,7 @@
   <div class="container">
     <!-- Executive Summary KPI Cards with Tooltips -->
     <div class="kpi-grid">
-      <div class="kpi-card" data-tooltip="All target species specified in config/targets.tsv evaluated against the 10-year Ljungbyhed monitoring series.">
+      <div class="kpi-card" data-tooltip="All target species specified in config/targets.tsv evaluated against the {{ ds_span }}-year {{ ds_label }} monitoring series.">
         <div class="kpi-label">Total Target Taxa</div>
         <div class="kpi-value">{{ kpi.total_targets }}</div>
         <div class="kpi-sub">Tracked in config/targets.tsv</div>
@@ -645,7 +650,7 @@
             <span class="badge badge-EXCLUDED">EXCLUDED_LOW_READ_COUNT</span>
             <span style="color:#475569;">(Gray)</span>
           </div>
-          <div><strong>Pre-flight statistical gate:</strong> Total clade reads across all 516 weekly samples was below the minimum cutoff (&lt; 1,000 reads), providing insufficient statistical power to populate 100 bins.</div>
+          <div><strong>Pre-flight statistical gate:</strong> Total clade reads across all {{ ds_samples }} weekly samples was below the minimum cutoff (&lt; {{ config.get('min_total_reads', 1000) }} reads), providing insufficient statistical power to populate {{ config.get('n_bins', 100) }} bins.</div>
         </div>
         <div class="glossary-item excluded">
           <div class="glossary-item-title">
@@ -680,7 +685,7 @@
       <div class="glossary-body">
         <div class="glossary-item clean">
           <div class="glossary-item-title"><strong>Panel A &mdash; Genomic Proportionality Regression (+ Top Structural Strip)</strong></div>
-          <div>Regresses mapped eDNA read pairs (<i>Y</i>) against Classifiable Region length (<i>X</i>, across 100 linear-capacity bins) with intra-bin <code>p25–p75</code> coverage whiskers and a slim top strip showing distinct contigs per bin and median CR length (kb). Colored by <strong>516w Temporal Cosine Similarity</strong> (horizontal colorbar shared between Panels A &amp; E).</div>
+          <div>Regresses mapped eDNA read pairs (<i>Y</i>) against Classifiable Region length (<i>X</i>, across {{ config.get('n_bins', 100) }} linear-capacity bins) with intra-bin <code>p25–p75</code> coverage whiskers and a slim top strip showing distinct contigs per bin and median CR length (kb). Colored by <strong>{{ ds_samples }}w Temporal Cosine Similarity</strong> (horizontal colorbar shared between Panels A &amp; E).</div>
         </div>
         <div class="glossary-item pruned">
           <div class="glossary-item-title"><strong>Panel B &mdash; Outlier Pruning Trajectory</strong></div>
@@ -688,27 +693,27 @@
         </div>
         <div class="glossary-item occupancy">
           <div class="glossary-item-title"><strong>Panel C &mdash; Outlier Classification Quadrant (Size = Intra-Bin Length-Weighted Gini)</strong></div>
-          <div>Plots Excess Depth (<code>log<sub>2</sub>(Observed / Length-Proportional Clean Expected Reads)</code>) vs. 516w Cosine Similarity to separate <strong>Endogenous Multi-Copy Repeats</strong> (high depth, high cosine similarity) from <strong>Foreign Cross-Mapping Artifacts</strong> (high depth, low cosine similarity). Marker size encodes the <strong>Intra-Bin Length-Weighted Gini Coefficient (<i>G<sub>b</sub></i> &in; [0, 1])</strong>.</div>
+          <div>Plots Excess Depth (<code>log<sub>2</sub>(Observed / Length-Proportional Clean Expected Reads)</code>) vs. {{ ds_samples }}w Cosine Similarity to separate <strong>Endogenous Multi-Copy Repeats</strong> (high depth, high cosine similarity) from <strong>Foreign Cross-Mapping Artifacts</strong> (high depth, low cosine similarity). Marker size encodes the <strong>Intra-Bin Length-Weighted Gini Coefficient (<i>G<sub>b</sub></i> &in; [0, 1])</strong>.</div>
         </div>
         <div class="glossary-item pruned">
           <div class="glossary-item-title"><strong>Panels D1, D2 &amp; D3 &mdash; Read Attrition, % Identity Spectrum &amp; Reference Sequence Funnel</strong></div>
-          <div><strong>D1:</strong> 5-stage read attrition funnel (Raw Kraken &rarr; MAPQ &ge; 30 &rarr; &ge;80% Aligned &rarr; &ge;99% Identity &rarr; Clean Bins). <strong>D2:</strong> 1%-bin sequence identity spectrum (<code>[90–100%]</code>). <strong>D3 (under D2):</strong> 3-stage genomic sequence funnel (<code>1. Total Genome Assembly &rarr; 2. Classifiable Regions (CR) &rarr; 3. Clean CRs (Post-Pruning)</code>).</div>
+          <div><strong>D1:</strong> 5-stage read attrition funnel (Raw Kraken &rarr; MAPQ &ge; {{ config.get('min_mapq', 30) }} &rarr; &ge;{{ (config.get('min_align_frac', 0.80) * 100)|round(0)|int }}% Aligned &rarr; &ge;{{ ((1.0 - config.get('max_mismatch_frac', 0.01)) * 100)|round(0)|int }}% Identity &rarr; Clean Bins). <strong>D2:</strong> 1%-bin sequence identity spectrum (<code>[90–100%]</code>). <strong>D3 (under D2):</strong> 3-stage genomic sequence funnel (<code>1. Total Genome Assembly &rarr; 2. Classifiable Regions (CR) &rarr; 3. Clean CRs (Post-Pruning)</code>).</div>
         </div>
         <div class="glossary-item clean">
           <div class="glossary-item-title"><strong>Panel E &mdash; Genome-Wide CR Coverage Map (Manhattan Plot)</strong></div>
-          <div>Plots read density (<code>Reads / kb</code>) for every CR segment along cumulative CR coordinates (<code>bin_001 &rarr; bin_100</code>) on a <code>symlog(linthresh=1.0)</code> scale (slate band = linear <code>0 &le; y &le; 1</code>; log<sub>10</sub> above <code>y = 1</code>), colored by 516w Cosine Similarity with rose vertical bands marking pruned bins.</div>
+          <div>Plots read density (<code>Reads / kb</code>) for every CR segment along cumulative CR coordinates (<code>bin_001 &rarr; bin_{{ '%03d'|format(config.get('n_bins', 100)|int) }}</code>) on a <code>symlog(linthresh=1.0)</code> scale (slate band = linear <code>0 &le; y &le; 1</code>; log<sub>10</sub> above <code>y = 1</code>), colored by {{ ds_samples }}w Cosine Similarity with rose vertical bands marking pruned bins.</div>
         </div>
         <div class="glossary-item excluded">
           <div class="glossary-item-title"><strong>Panels F &amp; G &mdash; Weekly Signal Retention &amp; Bin Temporal Sample Occupancy</strong></div>
-          <div><strong>F:</strong> Weekly raw vs. clean-bin pairs on <code>log<sub>10</sub>(Reads+1)</code> axes (reporting linear <i>R</i>, <i>R</i><sub>log</sub>, and Spearman &rho;). <strong>G:</strong> Plots each bin's Sample Occupancy (<code>% of 516 weekly samples with &ge;1 read pair</code>) vs. 516w Cosine Similarity, with a top marginal occupancy histogram, Clean Median Occupancy, and Effective Active Weeks (<i>N</i><sub>eff</sub> = 1/&sum;<i>p<sub>t</sub></i><sup>2</sup>).</div>
+          <div><strong>F:</strong> Weekly raw vs. clean-bin pairs on <code>log<sub>10</sub>(Reads+1)</code> axes (reporting linear <i>R</i>, <i>R</i><sub>log</sub>, and Spearman &rho;). <strong>G:</strong> Plots each bin's Sample Occupancy (<code>% of {{ ds_samples }} weekly samples with &ge;1 read pair</code>) vs. {{ ds_samples }}w Cosine Similarity, with a top marginal occupancy histogram, Clean Median Occupancy, and Effective Active Weeks (<i>N</i><sub>eff</sub> = 1/&sum;<i>p<sub>t</sub></i><sup>2</sup>).</div>
         </div>
         <div class="glossary-item clean">
-          <div class="glossary-item-title"><strong>Panels H &amp; I &mdash; 10-Year Longitudinal Time Series &amp; Seasonal Phenology Profile</strong></div>
-          <div><strong>H:</strong> 10-year (516-week) longitudinal time series stacked below Panel E. <strong>I:</strong> 3-week circular-smoothed seasonal phenology across Jan–Dec spanning below Panels F &amp; G, with dual Y-axes (<code>% of annual signal</code> and <code>Mean Clean Pairs / Week</code>).</div>
+          <div class="glossary-item-title"><strong>Panels H &amp; I &mdash; {{ ds_span }}-Year Longitudinal Time Series &amp; Seasonal Phenology Profile</strong></div>
+          <div><strong>H:</strong> {{ ds_span }}-year ({{ ds_samples }}-week) longitudinal time series stacked below Panel E. <strong>I:</strong> 3-week circular-smoothed seasonal phenology across Jan–Dec spanning below Panels F &amp; G, with dual Y-axes (<code>% of annual signal</code> and <code>Mean Clean Pairs / Week</code>).</div>
         </div>
         <div class="glossary-item clean">
-          <div class="glossary-item-title"><strong>Panel J &mdash; Hierarchical Clustermap (100 Bins &times; Active Monitoring Weeks)</strong></div>
-          <div>Clusters all 100 bins on <code>log<sub>10</sub>(Reads/kb + 1)</code> using Ward minimum-variance linkage (<code>method="ward"</code>, <code>metric="euclidean"</code>, <code>optimal_ordering=True</code>), with 3 vertical annotation strips (<code>CosSim</code>, <code>Occ%</code>, <code>Status</code>) and 2 slim horizontal colorbars (<code>Occupancy % of 516 Wks</code> and <code>Read Density</code>).</div>
+          <div class="glossary-item-title"><strong>Panel J &mdash; Hierarchical Clustermap ({{ config.get('n_bins', 100) }} Bins &times; Active Monitoring Weeks)</strong></div>
+          <div>Clusters all {{ config.get('n_bins', 100) }} bins on <code>log<sub>10</sub>(Reads/kb + 1)</code> using Ward minimum-variance linkage (<code>method="ward"</code>, <code>metric="euclidean"</code>, <code>optimal_ordering=True</code>), with 3 vertical annotation strips (<code>CosSim</code>, <code>Occ%</code>, <code>Status</code>) and 2 slim horizontal colorbars (<code>Occupancy % of {{ ds_samples }} Wks</code> and <code>Read Density</code>).</div>
         </div>
       </div>
     </details>
@@ -810,7 +815,7 @@
     </div>
 
     <!-- Per-Species Diagnostic Cards -->
-    <h2 style="margin: 2rem 0 1rem 0; font-size: 1.25rem;">Per-Species Diagnostic Profiles &amp; 10-Year Time Series</h2>
+    <h2 style="margin: 2rem 0 1rem 0; font-size: 1.25rem;">Per-Species Diagnostic Profiles &amp; {{ ds_span }}-Year Time Series</h2>
     {% for sp in species_cards %}
     <div class="species-card" id="species-{{ sp.t_id }}" data-group="{{ sp.status_group }}">
       <div class="species-card-header">

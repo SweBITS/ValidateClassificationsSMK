@@ -7,6 +7,7 @@
 # rules or Python scripts directly.
 
 # --- 1. Core Inputs, Taxonomy & Database Paths --- #
+dataset_label: "Ljungbyhed"    # Monitoring site / dataset label shown in figure titles and HTML reports
 targets_tsv: "config/targets.tsv"
 
 # Database Manifest (assembly metadata used for reference genome selection)

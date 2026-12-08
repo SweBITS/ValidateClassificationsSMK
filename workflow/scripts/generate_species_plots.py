@@ -131,6 +131,7 @@ def main() -> None:
     parser.add_argument("--metrics-json", required=True, help="Path to {t_id}.validation_metrics.json")
     parser.add_argument("--target-r", type=float, default=0.90, help="Target Pearson R threshold")
     parser.add_argument("--min-retained-cr-frac", type=float, default=0.50, help="Minimum retained CR fraction")
+    parser.add_argument("--dataset-label", default="Ljungbyhed", help="Monitoring site / dataset label for figure axes")
     parser.add_argument("--out-png", required=True, help="Output PNG path (300 DPI)")
     parser.add_argument("--out-pdf", required=True, help="Output vector PDF path")
     parser.add_argument("--log", default=None, help="Log file path")
@@ -469,19 +470,26 @@ def main() -> None:
         zorder=4,
     )
 
+    year_span_str = f"{min(years)}–{max(years)}" if years else "Time Series"
+    n_span_years = (max(years) - min(years) + 1) if years else 0
     ax_ts.set_title(
-        "C. 10-Year Weekly eDNA Time Series (2013–2022)",
+        f"C. {n_span_years}-Year Weekly eDNA Time Series ({year_span_str})" if n_span_years > 0 else "C. Weekly eDNA Time Series",
         fontsize=11,
         fontweight="bold",
         color="#0f172a",
         loc="left",
         pad=8,
     )
-    ax_ts.set_xlabel("Monitoring Year (Weekly Air-Filter Samples, Ljungbyhed)", fontsize=9.5, color="#1e293b")
+    ax_ts.set_xlabel(f"Monitoring Year (Weekly Air-Filter Samples, {args.dataset_label})", fontsize=9.5, color="#1e293b")
     ax_ts.set_ylabel("Weekly Read Pairs", fontsize=9.5, color="#1e293b")
     if year_ticks:
-        ax_ts.set_xticks(year_ticks)
-        ax_ts.set_xticklabels(year_labels, fontsize=9)
+        if len(year_ticks) > 15:
+            step = max(2, int(math.ceil(len(year_ticks) / 12.0)))
+            ax_ts.set_xticks(year_ticks[::step])
+            ax_ts.set_xticklabels(year_labels[::step], fontsize=8.5, rotation=30, ha="right")
+        else:
+            ax_ts.set_xticks(year_ticks)
+            ax_ts.set_xticklabels(year_labels, fontsize=9)
     ax_ts.set_xlim(0, max(1, n_weeks - 1))
     ax_ts.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{int(v):,}"))
     ax_ts.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.5)
@@ -505,7 +513,7 @@ def main() -> None:
         zorder=2,
     )
 
-    # 516 weekly scatter points
+    # Weekly scatter points
     ax_scatter_1to1.scatter(
         raw_reads,
         clean_reads,
@@ -521,7 +529,7 @@ def main() -> None:
     ax_scatter_1to1.set_xlim(0, axis_limit)
     ax_scatter_1to1.set_ylim(0, axis_limit)
     ax_scatter_1to1.set_title(
-        "D. Raw Kraken 2 vs. Validated Reads (516 Weeks)",
+        f"D. Raw Kraken 2 vs. Validated Reads ({n_weeks} Weeks)",
         fontsize=11,
         fontweight="bold",
         color="#0f172a",

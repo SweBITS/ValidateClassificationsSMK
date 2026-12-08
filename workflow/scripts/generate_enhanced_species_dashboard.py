@@ -739,6 +739,7 @@ def render_10panel_figure(
     out_pdf: Path,
     target_r: float = 0.90,
     min_retained_cr_frac: float = 0.50,
+    dataset_label: str = "Ljungbyhed",
 ) -> None:
     """
     Render the 10-panel diagnostic dashboard (`{t_id}.diagnostic_10panel.{png,pdf}`, 32.0 x 18.2 in, 300 DPI).
@@ -758,6 +759,11 @@ def render_10panel_figure(
     bin_ts_matrix: np.ndarray = data["bin_ts_matrix"]
     funnel = data["funnel_data"]
     pheno = data["phenology_data"]
+
+    n_weeks_total = len(weekly_rows)
+    years_seq_all = [int(r["year"]) for r in weekly_rows]
+    year_span_str = f"{min(years_seq_all)}–{max(years_seq_all)}" if years_seq_all else "Time Series"
+    n_span_years = (max(years_seq_all) - min(years_seq_all) + 1) if years_seq_all else 0
 
     status = metrics.get("validation_status", ValidationStatus.FAILED_LOW_CORRELATION)
     palette = STATUS_PALETTE.get(
@@ -1001,7 +1007,7 @@ def render_10panel_figure(
         # Horizontal Colorbar positioned cleanly in the space between Panel A and Panel E
         ax_a_cbar = ax_a.inset_axes([0.12, -0.245, 0.76, 0.040])
         cbar_a = fig.colorbar(sc_a, cax=ax_a_cbar, orientation="horizontal")
-        cbar_a.set_label("516-Week Temporal Concordance (Cosine Similarity — Shared by Panels A & E)", fontsize=8.0, fontweight="bold", color="#1e293b", labelpad=1.8)
+        cbar_a.set_label(f"{n_weeks_total}-Week Temporal Concordance (Cosine Similarity — Shared by Panels A & E)", fontsize=8.0, fontweight="bold", color="#1e293b", labelpad=1.8)
         cbar_a.ax.tick_params(labelsize=7.0, pad=1)
 
     # Lock identical X-limits across ax_a, ax_a_top, and ax_a_top_r so bars & dots align pixel-for-pixel
@@ -1436,14 +1442,19 @@ def render_10panel_figure(
 
     set_panel_header(
         ax_g,
-        "H. 10-Year Longitudinal eDNA Time Series (2013–2022)",
-        "Weekly read pairs across 516 air-filter samples before and after validation",
+        f"H. {n_span_years}-Year Longitudinal eDNA Time Series ({year_span_str})" if n_span_years > 0 else "H. Longitudinal eDNA Time Series",
+        f"Weekly read pairs across {n_weeks_total} air-filter samples before and after validation",
     )
-    ax_g.set_xlabel("Monitoring Year (Weekly Air-Filter Samples, Ljungbyhed)", fontsize=9.0, color="#1e293b")
+    ax_g.set_xlabel(f"Monitoring Year (Weekly Air-Filter Samples, {dataset_label})", fontsize=9.0, color="#1e293b")
     ax_g.set_ylabel("Weekly Read Pairs", fontsize=9.2, color="#1e293b")
     if year_ticks:
-        ax_g.set_xticks(year_ticks)
-        ax_g.set_xticklabels(year_labels, fontsize=8.8)
+        if len(year_ticks) > 15:
+            step = max(2, int(math.ceil(len(year_ticks) / 12.0)))
+            ax_g.set_xticks(year_ticks[::step])
+            ax_g.set_xticklabels(year_labels[::step], fontsize=8.4, rotation=30, ha="right")
+        else:
+            ax_g.set_xticks(year_ticks)
+            ax_g.set_xticklabels(year_labels, fontsize=8.8)
     ax_g.set_xlim(0, max(1, len(weekly_rows) - 1))
     ax_g.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: fmt_compact(v)))
     ax_g.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.90, fontsize=8.0)
@@ -1473,7 +1484,7 @@ def render_10panel_figure(
 
     ax_f.scatter(
         log_raw_w, log_clean_w, s=28, c=palette["primary"], edgecolors="white", linewidths=0.45,
-        alpha=0.78, label=f"516 Wks (Lin R={r_wk_lin:.3f})", zorder=4
+        alpha=0.78, label=f"{n_weeks_total} Wks (Lin R={r_wk_lin:.3f})", zorder=4
     )
     ax_f.set_xlim(-0.08, max_log_f)
     ax_f.set_ylim(-0.08, max_log_f)
@@ -1486,7 +1497,7 @@ def render_10panel_figure(
     set_panel_header(
         ax_f,
         "F. Weekly Signal Retention",
-        "Clean vs. raw counts across 516 weeks",
+        f"Clean vs. raw counts across {n_weeks_total} weeks",
     )
     ax_f.set_xlabel("Raw Kraken Pairs [log₁₀(x+1)]", fontsize=8.8, color="#1e293b")
     ax_f.set_ylabel("Clean Validated Pairs [log₁₀(y+1)]", fontsize=8.8, color="#1e293b")
@@ -1526,11 +1537,11 @@ def render_10panel_figure(
     set_panel_header(
         ax_i_top,
         "G. Bin Temporal Occupancy",
-        f"Clean median: {med_occ_ret:.1f}% ({med_wks_ret}/516 wks) | Effective active weeks (N_eff) = {n_eff_weeks:.1f}w",
+        f"Clean median: {med_occ_ret:.1f}% ({med_wks_ret}/{n_weeks_total} wks) | Effective active weeks (N_eff) = {n_eff_weeks:.1f}w",
     )
 
     ax_i.grid(True, alpha=0.7, zorder=0)
-    ax_i.axvline(med_occ_ret, color="#0f172a", linestyle="--", linewidth=1.1, label=f"Clean Med ({med_occ_ret:.1f}%, {med_wks_ret}/516w)", zorder=2)
+    ax_i.axvline(med_occ_ret, color="#0f172a", linestyle="--", linewidth=1.1, label=f"Clean Med ({med_occ_ret:.1f}%, {med_wks_ret}/{n_weeks_total}w)", zorder=2)
     ax_i.scatter(
         occ_pct_all[is_ret], cos_all[is_ret], s=38, c=palette["primary"],
         edgecolors="white", linewidths=0.5, alpha=0.84, marker="o",
@@ -1545,7 +1556,7 @@ def render_10panel_figure(
     ax_i.set_xlim(-0.03 * max_occ_x, max_occ_x)
     ax_i_top.set_xlim(-0.03 * max_occ_x, max_occ_x)
     ax_i.set_ylim(-0.04, 1.08)
-    ax_i.set_xlabel("Weekly Sample Occupancy (% of 516 weeks)", fontsize=8.8, color="#1e293b")
+    ax_i.set_xlabel(f"Weekly Sample Occupancy (% of {n_weeks_total} weeks)", fontsize=8.8, color="#1e293b")
     ax_i.set_ylabel("Temporal Concordance (Cosine Sim)", fontsize=8.8, color="#1e293b")
     ax_i.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.88, fontsize=6.8)
 
@@ -1594,7 +1605,7 @@ def render_10panel_figure(
     ax_h.set_xticklabels(month_names, fontsize=8.4)
     set_panel_header(
         ax_h,
-        "I. 10-Year Seasonal Phenology Profile",
+        f"I. {n_span_years}-Year Seasonal Phenology Profile" if n_span_years > 0 else "I. Multi-Year Seasonal Phenology Profile",
         f"Multi-year average cycle across weeks 1–52 (pre- vs. post-validation concordance r = {pheno['r_pheno']:.3f})",
     )
     ax_h.set_xlabel("Calendar Month (Weeks 1–52, 3-Week Circular Moving Average Across Dec–Jan)", fontsize=9.0, color="#1e293b")
@@ -1731,9 +1742,9 @@ def render_10panel_figure(
         facecolor="white", framealpha=0.88, fontsize=7.0, title="Status Strip", title_fontsize=7.0
     )
 
-    # Slim Horizontal Colorbar 1: Occupancy Strip (% of 516 weeks)
+    # Slim Horizontal Colorbar 1: Occupancy Strip (% of monitoring weeks)
     cbar_occ = fig.colorbar(im_occ, cax=ax_occ_cbar, orientation="horizontal")
-    cbar_occ.set_label("Occupancy (% of 516 Wks)", fontsize=7.8, color="#1e293b", labelpad=2)
+    cbar_occ.set_label(f"Occupancy (% of {n_weeks_total} Wks)", fontsize=7.8, color="#1e293b", labelpad=2)
     cbar_occ.ax.tick_params(labelsize=6.9, pad=1)
 
     # Slim Horizontal Colorbar 2: Heatmap Read Density
@@ -1763,6 +1774,7 @@ def main() -> None:
     parser.add_argument("--out-pdf", default=None, help="Explicit output PDF path (for Snakemake rule)")
     parser.add_argument("--target-r", type=float, default=0.90, help="Target Pearson R threshold")
     parser.add_argument("--min-retained-cr-frac", type=float, default=0.50, help="Min retained CR fraction")
+    parser.add_argument("--dataset-label", default="Ljungbyhed", help="Monitoring site / dataset label for figure axes")
     parser.add_argument("--log", default=None, help="Optional log file path")
     parser.add_argument(
         "--species",
@@ -1811,6 +1823,7 @@ def main() -> None:
                 data, out_png, out_pdf,
                 target_r=args.target_r,
                 min_retained_cr_frac=args.min_retained_cr_frac,
+                dataset_label=args.dataset_label,
             )
         else:
             out_png_10panel = val_dir / f"{taxid}.diagnostic_10panel.png"
@@ -1820,6 +1833,7 @@ def main() -> None:
                 data, out_png_10panel, out_pdf_10panel,
                 target_r=args.target_r,
                 min_retained_cr_frac=args.min_retained_cr_frac,
+                dataset_label=args.dataset_label,
             )
 
 

@@ -205,6 +205,19 @@ def main() -> None:
     # Load baseline raw weekly long table for fallback on Stage 0 / Stage 1 excluded species
     raw_weekly_df = pl.read_csv(args.raw_weekly_long, separator="\t")
     total_samples_count = int(raw_weekly_df["year_week"].n_unique()) if len(raw_weekly_df) > 0 else 516
+    if len(raw_weekly_df) > 0 and "year" in raw_weekly_df.columns:
+        year_min = int(raw_weekly_df["year"].min())
+        year_max = int(raw_weekly_df["year"].max())
+        span_years = year_max - year_min + 1
+    else:
+        year_min, year_max, span_years = 2013, 2022, 10
+    dataset_info = {
+        "label": str(cfg.get("dataset_label", "Ljungbyhed")),
+        "n_samples": total_samples_count,
+        "year_min": year_min,
+        "year_max": year_max,
+        "span_years": span_years,
+    }
 
     for s0 in stage0_rows:
         tid = int(s0["t_id"])
@@ -396,6 +409,7 @@ def main() -> None:
     html_4panel = template.render(
         wf_info=wf_info,
         config=cfg,
+        dataset_info=dataset_info,
         map_tag=args.map_tag,
         kpi=kpi,
         species_cards=species_cards_4panel,
@@ -415,6 +429,7 @@ def main() -> None:
     html_10panel = template.render(
         wf_info=wf_info,
         config=cfg,
+        dataset_info=dataset_info,
         map_tag=args.map_tag,
         kpi=kpi,
         species_cards=species_cards_10panel,

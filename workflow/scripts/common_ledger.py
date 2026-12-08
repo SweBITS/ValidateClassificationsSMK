@@ -125,15 +125,16 @@ def clean_ncbi_accession(raw_accession: str) -> str:
 
 def sample_id_to_year_week(sample_id: str) -> Optional[str]:
     """
-    Convert a Ljungbyhed sample identifier (e.g. 'Lj_2013_5_339') to canonical 'YYYY_WW' ('2013_05').
+    Convert a site-prefixed sample identifier (e.g. 'Lj_2013_5_339' or 'Ki_1974_21_294')
+    to canonical 'YYYY_WW' ('2013_05', '1974_21').
 
     WHY:
-    Individual classification and FASTQ files are named by filter sample ID (`Lj_{year}_{week}_{id}`),
-    whereas the master canonical count matrix (`lj_stringent_canonical_counts.tsv.gz`) indexes the
-    516-week time series by zero-padded `YYYY_WW` (`2013_05`). Normalizing here ensures exact
-    1-to-1 alignment between raw Kraken counts and mapped CR counts across all 516 weeks.
+    Individual classification and FASTQ files are named by filter sample ID (`<Site>_{year}_{week}_{id}`),
+    whereas canonical count matrices index the weekly time series by zero-padded `YYYY_WW` (`2013_05`).
+    Normalizing here ensures exact 1-to-1 alignment between raw Kraken counts and mapped CR counts
+    across any longitudinal monitoring series.
     """
-    m = re.match(r"^Lj_(\d{4})_(\d+)_\d+$", sample_id.strip())
+    m = re.match(r"^[A-Za-z]+_(\d{4})_(\d+)_\d+$", sample_id.strip())
     if m:
         return f"{int(m.group(1)):04d}_{int(m.group(2)):02d}"
     # Also accept already formatted YYYY_WW strings

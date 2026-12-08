@@ -84,7 +84,8 @@ rule generate_species_diagnostic_figure:
     params:
         script = str(SCRIPTS_DIR / "generate_species_plots.py"),
         target_r = config.get("target_r", 0.90),
-        min_ret_cr_frac = config.get("min_retained_cr_frac", 0.50)
+        min_ret_cr_frac = config.get("min_retained_cr_frac", 0.50),
+        dataset_label = config.get("dataset_label", "Ljungbyhed")
     log:
         f"logs/06_regress_and_report/{RUN_TAG}/plot_species_4panel_{{t_id}}_{{species_slug}}.log"
     benchmark:
@@ -107,6 +108,7 @@ rule generate_species_diagnostic_figure:
             --metrics-json {input.metrics_json} \
             --target-r {params.target_r} \
             --min-retained-cr-frac {params.min_ret_cr_frac} \
+            --dataset-label "{params.dataset_label}" \
             --out-png {output.png_4panel} \
             --out-pdf {output.pdf_4panel} \
             --log {log}
@@ -150,7 +152,8 @@ rule generate_species_10panel_figure:
         min_align_frac = config.get("min_align_frac", 0.80),
         max_mismatch_frac = config.get("max_mismatch_frac", 0.01),
         target_r = config.get("target_r", 0.90),
-        min_ret_cr_frac = config.get("min_retained_cr_frac", 0.50)
+        min_ret_cr_frac = config.get("min_retained_cr_frac", 0.50),
+        dataset_label = config.get("dataset_label", "Ljungbyhed")
     log:
         f"logs/06_regress_and_report/{RUN_TAG}/plot_species_10panel_{{t_id}}_{{species_slug}}.log"
     benchmark:
@@ -175,6 +178,7 @@ rule generate_species_10panel_figure:
             --max-mismatch-frac {params.max_mismatch_frac} \
             --target-r {params.target_r} \
             --min-retained-cr-frac {params.min_ret_cr_frac} \
+            --dataset-label "{params.dataset_label}" \
             --out-png {output.png_10panel} \
             --out-pdf {output.pdf_10panel} \
             --log {log}
