@@ -34,9 +34,9 @@ RESULTS_DIR = Path("results")
 LOGS_DIR = Path("logs")
 BENCHMARKS_DIR = Path("benchmarks")
 
-# --- Discover the 516 Metagenomic Samples from Classification Files --- #
+# --- Discover the Metagenomic Samples from Classification Files (top-level only, ignoring subdirectories) --- #
 SAMPLE_KRAKEN_PATTERN = config["sample_kraken_pattern"]
-SAMPLES = sorted(set(glob_wildcards(SAMPLE_KRAKEN_PATTERN).sample))
+SAMPLES = sorted(s for s in set(glob_wildcards(SAMPLE_KRAKEN_PATTERN).sample) if "/" not in s)
 if not SAMPLES:
     sys.exit(
         f"WORKFLOW_ERROR: No sample classification files found matching pattern '{SAMPLE_KRAKEN_PATTERN}'."
