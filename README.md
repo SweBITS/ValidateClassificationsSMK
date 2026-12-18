@@ -165,4 +165,6 @@ The widescreen figure (`32.0 × 18.2 in`, 300 DPI) uses a unified `3 × 4` colum
   Documents the `5.84×` Stage 2 classification speedup (`200 bp` step + `stream_tiled_fasta.py` + `36` threads), the controlled 44-species Kraken 2 thread-scaling curve (`6, 12, 18, 24, 36, 72` cores on Kebnekaise `largemem`), and the `99.9898%` base-pair Jaccard identity of `{t_id}.cr_2x.bed`.
 - [`docs/NCBI_ASSEMBLY_SUPPRESSION_ANALYSIS.md`](docs/NCBI_ASSEMBLY_SUPPRESSION_ANALYSIS.md): **Empirical Analysis of NCBI Assembly Suppressions & Grand-Scale Workarounds**.
   An empirical audit of all 107,575 GenBank and RefSeq assemblies in `input/database_manifest.tsv`, explaining why re-annotation and submitter requests cause suppressions, evaluating underlying GenBank availability, and outlining automated workarounds (such as `GCF_` $\rightarrow$ `GCA_` fallback and handling DToL v2 chromosome updates) for future grand-scale executions.
+- [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md): **Future Improvements & Feature Roadmap**.
+  Tracks planned optimizations and research explorations from large-scale runs, including eliminating the high-cardinality Stage 5 `read_id` `group_by` (~300 GB peak RAM on 1.17B-read species), exploring deterministic subsampling for hyper-abundant species, and operational/organellar-binning improvements.
 

@@ -60,7 +60,9 @@ rule map_edna_to_cr:
             exit 0
         fi
 
-        minimap2 -ax sr -t {threads} {input.cr_fasta} {input.r1} {input.r2} 2> {log.minimap2} \
+        # -I 32G prevents minimap2's default 8G multi-part index split from omitting @SQ SAM headers
+        # on >8 Gbp genomes (e.g. Tripolium pannonicum / conifers) when piped to samtools; zero RAM overhead on smaller genomes.
+        minimap2 -ax sr -I 32G -t {threads} {input.cr_fasta} {input.r1} {input.r2} 2> {log.minimap2} \
             | samtools view -h -f 0x2 -F 0x90C -q {params.min_mapq} - 2>> {log.minimap2} \
             | python {params.script} \
                 --taxid {wildcards.t_id} \
